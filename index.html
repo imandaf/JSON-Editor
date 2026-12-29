@@ -1,0 +1,442 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JSON Editor</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f8f1e7;
+    color: #594333;
+    min-height: 100vh;
+    padding: 18px;
+}
+
+.container {
+    max-width: 950px;
+    margin: auto;
+}
+
+.header {
+    background: #fffaf2;
+    padding: 24px;
+    border-radius: 18px;
+    margin-bottom: 18px;
+    border: 1px solid #ead8c0;
+    box-shadow: 0 4px 15px #8b684015;
+}
+
+.header h1 {
+    font-size: 25px;
+    color: #805b3b;
+    margin-bottom: 8px;
+}
+
+.header p {
+    font-size: 13px;
+    color: #9a8067;
+}
+
+.panel {
+    background: #fffaf2;
+    border: 1px solid #ead8c0;
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: 0 4px 15px #8b684015;
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-bottom: 15px;
+}
+
+button, .upload-btn {
+    border: none;
+    background: #b98556;
+    color: white;
+    padding: 11px 15px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: .2s;
+}
+
+button:hover, .upload-btn:hover {
+    background: #986b43;
+}
+
+.secondary {
+    background: #ead9c3;
+    color: #694b31;
+}
+
+.secondary:hover {
+    background: #dbc3a5;
+}
+
+.success {
+    background: #78966d;
+}
+
+.success:hover {
+    background: #607c57;
+}
+
+.danger {
+    background: #c47b69;
+}
+
+.danger:hover {
+    background: #a96150;
+}
+
+.upload-btn {
+    display: inline-block;
+}
+
+#fileInput {
+    display: none;
+}
+
+.editor-label {
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 9px;
+    display: block;
+    color: #805b3b;
+}
+
+textarea {
+    width: 100%;
+    height: 430px;
+    resize: vertical;
+    border: 1px solid #ddc7aa;
+    border-radius: 12px;
+    padding: 16px;
+    background: #fffdf9;
+    color: #594333;
+    font-family: Consolas, monospace;
+    font-size: 14px;
+    line-height: 1.7;
+    outline: none;
+    tab-size: 2;
+}
+
+textarea:focus {
+    border-color: #b98556;
+    box-shadow: 0 0 0 3px #b9855620;
+}
+
+.status {
+    margin-top: 13px;
+    padding: 12px;
+    border-radius: 9px;
+    background: #f1e7d8;
+    font-size: 13px;
+    color: #806448;
+    word-break: break-word;
+}
+
+.status.valid {
+    background: #e7f0df;
+    color: #55764c;
+}
+
+.status.invalid {
+    background: #f8e5df;
+    color: #a64e40;
+}
+
+.footer {
+    text-align: center;
+    font-size: 12px;
+    color: #a18b73;
+    padding: 20px 0;
+}
+
+@media(max-width: 600px) {
+    body {
+        padding: 10px;
+    }
+
+    .header {
+        padding: 18px;
+    }
+
+    .header h1 {
+        font-size: 21px;
+    }
+
+    .panel {
+        padding: 13px;
+    }
+
+    .toolbar {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    button, .upload-btn {
+        width: 100%;
+        text-align: center;
+        padding: 12px 8px;
+        font-size: 12px;
+    }
+
+    textarea {
+        height: 55vh;
+        min-height: 300px;
+        font-size: 13px;
+        padding: 12px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h1>☕ JSON Editor</h1>
+        <p>Edit, format, dan download file JSON dengan mudah.</p>
+    </div>
+
+    <div class="panel">
+
+        <div class="toolbar">
+
+            <label class="upload-btn" for="fileInput">
+                📂 Buka JSON
+            </label>
+
+            <input type="file" id="fileInput" accept=".json,application/json">
+
+            <button onclick="formatJSON()">
+                ✨ Format
+            </button>
+
+            <button class="secondary" onclick="minifyJSON()">
+                Compress
+            </button>
+
+            <button class="secondary" onclick="copyJSON()">
+                📋 Copy
+            </button>
+
+            <button class="success" onclick="downloadJSON()">
+                ⬇ Download
+            </button>
+
+            <button class="danger" onclick="clearEditor()">
+                🗑 Clear
+            </button>
+
+        </div>
+
+        <label class="editor-label">
+            JSON Editor
+        </label>
+
+        <textarea id="editor" spellcheck="false"
+        placeholder='Masukkan JSON di sini...
+
+Contoh:
+{
+  "nama": "John",
+  "umur": 25,
+  "aktif": true
+}'></textarea>
+
+        <div class="status" id="status">
+            ● Siap digunakan. Masukkan JSON atau upload file.
+        </div>
+
+    </div>
+
+    <div class="footer">
+        JSON Editor • Cream & Caramel Theme
+    </div>
+
+</div>
+
+<script>
+
+const editor = document.getElementById("editor");
+const statusBox = document.getElementById("status");
+const fileInput = document.getElementById("fileInput");
+
+// Validasi JSON
+function validateJSON() {
+    const value = editor.value.trim();
+
+    if (!value) {
+        statusBox.className = "status";
+        statusBox.textContent = "● Editor kosong.";
+        return false;
+    }
+
+    try {
+        JSON.parse(value);
+
+        statusBox.className = "status valid";
+        statusBox.textContent = "✓ JSON valid dan siap digunakan.";
+
+        return true;
+
+    } catch (error) {
+        statusBox.className = "status invalid";
+        statusBox.textContent = "✕ JSON Error: " + error.message;
+
+        return false;
+    }
+}
+
+// Format JSON
+function formatJSON() {
+    try {
+        const data = JSON.parse(editor.value);
+        editor.value = JSON.stringify(data, null, 2);
+
+        statusBox.className = "status valid";
+        statusBox.textContent = "✓ JSON berhasil diformat.";
+
+    } catch (error) {
+        validateJSON();
+    }
+}
+
+// Compress JSON
+function minifyJSON() {
+    try {
+        const data = JSON.parse(editor.value);
+        editor.value = JSON.stringify(data);
+
+        statusBox.className = "status valid";
+        statusBox.textContent = "✓ JSON berhasil di-compress.";
+
+    } catch (error) {
+        validateJSON();
+    }
+}
+
+// Copy JSON
+async function copyJSON() {
+    if (!editor.value.trim()) {
+        alert("Editor masih kosong!");
+        return;
+    }
+
+    try {
+        await navigator.clipboard.writeText(editor.value);
+
+        statusBox.className = "status valid";
+        statusBox.textContent = "✓ JSON berhasil disalin.";
+
+    } catch (error) {
+        editor.select();
+        document.execCommand("copy");
+        statusBox.textContent = "✓ JSON disalin.";
+    }
+}
+
+// Download JSON
+function downloadJSON() {
+    try {
+        const data = JSON.parse(editor.value);
+
+        const blob = new Blob(
+            [JSON.stringify(data, null, 2)],
+            { type: "application/json" }
+        );
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+
+        a.href = url;
+        a.download = "edited.json";
+
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+
+        URL.revokeObjectURL(url);
+
+        statusBox.className = "status valid";
+        statusBox.textContent = "✓ File JSON berhasil didownload.";
+
+    } catch (error) {
+        validateJSON();
+        alert("JSON tidak valid. Periksa kembali sebelum download.");
+    }
+}
+
+// Clear editor
+function clearEditor() {
+    if (confirm("Yakin ingin menghapus seluruh isi editor?")) {
+        editor.value = "";
+        validateJSON();
+    }
+}
+
+// Upload file JSON
+fileInput.addEventListener("change", function(event) {
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    const reader = new FileReader();
+
+    reader.onload = function(e) {
+        editor.value = e.target.result;
+        validateJSON();
+        fileInput.value = "";
+    };
+
+    reader.onerror = function() {
+        statusBox.className = "status invalid";
+        statusBox.textContent = "✕ Gagal membaca file.";
+    };
+
+    reader.readAsText(file);
+});
+
+// Validasi otomatis saat mengetik
+editor.addEventListener("input", validateJSON);
+
+// Tab menjadi indentasi saat mengetik
+editor.addEventListener("keydown", function(e) {
+    if (e.key === "Tab") {
+        e.preventDefault();
+
+        const start = editor.selectionStart;
+        const end = editor.selectionEnd;
+
+        editor.value =
+            editor.value.substring(0, start) +
+            "  " +
+            editor.value.substring(end);
+
+        editor.selectionStart =
+        editor.selectionEnd = start + 2;
+
+        validateJSON();
+    }
+});
+
+</script>
+
+</body>
+</html>
